@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cold-Chain Logistics Tracker Simulation</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <!-- Chart.js for real-time temperature telemetry -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="brand-zone">
+        <div class="brand-logo">❄️</div>
+        <div class="brand-info">
+          <h2>CryoTrace</h2>
+          <span>Cold-Chain Logistics</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <button class="nav-item active" data-tab="dashboard">
+          <span class="icon">📊</span> Overview Dashboard
+        </button>
+        <button class="nav-item" data-tab="tracking">
+          <span class="icon">🚚</span> Live Shipments
+        </button>
+        <button class="nav-item" data-tab="history">
+          <span class="icon">📈</span> Temperature History
+        </button>
+        <button class="nav-item" data-tab="alerts">
+          <span class="icon">⚠️</span> Alerts & Events <span id="sidebar-alert-badge" class="badge-count">0</span>
+        </button>
+        <button class="nav-item" data-tab="security">
+          <span class="icon">🔒</span> Security & AES-GCM
+        </button>
+        <button class="nav-item" data-tab="customs">
+          <span class="icon">🛂</span> Customs Portal
+        </button>
+        <button class="nav-item" data-tab="about">
+          <span class="icon">ℹ️</span> Project Report
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="simulation-pill">
+          <span class="live-dot"></span> Live Python Sim
+        </div>
+        <div class="status-meta">
+          <span>Engine: Python 3.10+ / Flask</span>
+          <span>Crypto: AES-256-GCM + HMAC</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="breadcrumb">
+          <span id="page-title">Cold-Chain Overview Dashboard</span>
+        </div>
+        <div class="topbar-actions">
+          <button id="btn-quick-tick" class="btn btn-secondary">⚡ Advance 1 Tick</button>
+          <button id="btn-quick-excursion" class="btn btn-warning">⚠️ Trigger Excursion</button>
+          <button id="btn-quick-tamper" class="btn btn-danger">🚨 Break Seal</button>
+        </div>
+      </header>
+
+      <!-- TAB 1: OVERVIEW DASHBOARD -->
+      <section id="tab-dashboard" class="tab-pane active">
+        <!-- KPI Metrics Grid -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-label">Active Monitored Shipments</span>
+              <span class="kpi-icon">📦</span>
+            </div>
+            <div class="kpi-value" id="kpi-total">5</div>
+            <div class="kpi-sub">Vaccines, Biologics, Blood & Tuna</div>
+          </div>
+
+          <div class="kpi-card success">
+            <div class="kpi-header">
+              <span class="kpi-label">Normal Safe Temperature</span>
+              <span class="kpi-icon">✅</span>
+            </div>
+            <div class="kpi-value" id="kpi-normal">5</div>
+            <div class="kpi-sub">Within permitted GDP boundaries</div>
+          </div>
+
+          <div class="kpi-card warning">
+            <div class="kpi-header">
+              <span class="kpi-label">Temperature Excursions</span>
+              <span class="kpi-icon">🌡️</span>
+            </div>
+            <div class="kpi-value" id="kpi-excursions">0</div>
+            <div class="kpi-sub">Violations requiring cooling action</div>
+          </div>
+
+          <div class="kpi-card danger">
+            <div class="kpi-header">
+              <span class="kpi-label">High-Risk / Tampered</span>
+              <span class="kpi-icon">🚨</span>
+            </div>
+            <div class="kpi-value" id="kpi-tampered">0</div>
+            <div class="kpi-sub">Physical seal or encryption alerts</div>
+          </div>
+        </div>
+
+        <!-- Simulation Scenario Bar -->
+        <div class="card scenario-bar">
+          <div class="scenario-text">
+            <h4>Deterministic Simulation Scenarios (Viva Demo)</h4>
+            <p>Trigger realistic failure scenarios to demonstrate automatic event logging, risk elevation, and chart breach markers.</p>
+          </div>
+          <div class="scenario-buttons">
+            <button class="btn btn-sm btn-outline" onclick="triggerExcursion('CONT-INS-4419')">
+              Spike Insulin (2-8°C to 12.3°C)
+            </button>
+            <button class="btn btn-sm btn-outline" onclick="triggerExcursion('CONT-VAC-8021', 55)">
+              Vaccine Warm-Up (-70°C to -15°C)
+            </button>
+            <button class="btn btn-sm btn-outline btn-danger" onclick="triggerTamper('CONT-VAC-8021')">
+              Break Vaccine Container Seal
+            </button>
+            <button class="btn btn-sm btn-outline btn-success" onclick="recoverAll()">
+              Reset / Recover to Safe
+            </button>
+          </div>
+        </div>
+
+        <!-- Shipment Overview Cards Grid -->
+        <div class="section-title">
+          <h3>Active Cold-Chain Containers</h3>
+          <span class="text-muted">Real-time IoT Telemetry via Flask REST API</span>
+        </div>
+
+        <div class="shipments-grid" id="dashboard-shipments-container">
+          <!-- Dynamically populated via app.js -->
+        </div>
+      </section>
+
+      <!-- TAB 2: LIVE SHIPMENT TRACKING -->
+      <section id="tab-tracking" class="tab-pane">
+        <div class="card table-card">
+          <div class="table-header-controls">
+            <div class="search-box">
+              <span>🔍</span>
+              <input type="text" id="shipment-search-input" placeholder="Search by Container ID, Product, or Route...">
+            </div>
+            <div class="filter-group">
+              <select id="filter-risk" class="select-input">
+                <option value="all">All Risk Levels</option>
+                <option value="nominal">Nominal Safe</option>
+                <option value="warning">Warning</option>
+                <option value="critical">Critical</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Container ID</th>
+                  <th>Product & Batch</th>
+                  <th>Current Temp</th>
+                  <th>Permitted Range</th>
+                  <th>Humidity</th>
+                  <th>Transit Location</th>
+                  <th>Seal Status</th>
+                  <th>Risk Level</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="shipments-table-body">
+                <!-- Dynamically rendered -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: TEMPERATURE HISTORY CHART -->
+      <section id="tab-history" class="tab-pane">
+        <div class="card chart-card">
+          <div class="chart-header">
+            <div>
+              <h3>Real-Time Temperature & Threshold History</h3>
+              <p class="text-muted">Monitors compliance against Good Distribution Practice (GDP) safe boundaries.</p>
+            </div>
+            <div class="chart-controls">
+              <label for="chart-container-select">Select Shipment:</label>
+              <select id="chart-container-select" class="select-input">
+                <!-- Options populated -->
+              </select>
+              <button class="btn btn-sm btn-secondary" id="btn-refresh-chart">Refresh</button>
+            </div>
+          </div>
+
+          <div class="chart-summary-strip" id="chart-summary-strip">
+            <div class="metric-pill">Product: <strong id="chart-product-name">-</strong></div>
+            <div class="metric-pill">Safe Boundary: <strong id="chart-safe-range">-</strong></div>
+            <div class="metric-pill">Current: <strong id="chart-current-temp">-</strong></div>
+            <div class="metric-pill">Status: <strong id="chart-compliance-status">COMPLIANT</strong></div>
+          </div>
+
+          <div class="chart-canvas-wrapper">
+            <canvas id="temperatureChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: ALERTS AND EVENTS LOG -->
+      <section id="tab-alerts" class="tab-pane">
+        <div class="card">
+          <div class="alerts-header">
+            <div>
+              <h3>Automated Alert & Incident Response Log</h3>
+              <p class="text-muted">Recorded temperature breaches, mechanical anomalies, and security events.</p>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="clearAlerts()">Clear Acknowledged</button>
+          </div>
+
+          <div class="alerts-list" id="alerts-container">
+            <!-- Dynamic alerts -->
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: SECURITY & AES-256-GCM / HMAC -->
+      <section id="tab-security" class="tab-pane">
+        <div class="security-layout">
+          <!-- AES-GCM Panel -->
+          <div class="card">
+            <div class="card-title">
+              <h4>🔐 AES-256-GCM Authenticated Encryption Demonstration</h4>
+            </div>
+            <p class="card-desc">
+              Sensitive shipment records (batch formulation, GPS coordinates, sensor calibration) are encrypted using <strong>AES-256 in Galois/Counter Mode (GCM)</strong> with a 96-bit unique IV and 128-bit authentication tag.
+            </p>
+
+            <div class="crypto-inspector">
+              <label>Select Container to Inspect:</label>
+              <select id="crypto-container-select" class="select-input">
+                <!-- Populated dynamically -->
+              </select>
+
+              <div class="crypto-field">
+                <span class="field-label">Original Telemetry Payload:</span>
+                <pre id="crypto-plaintext" class="code-box">Loading...</pre>
+              </div>
+
+              <div class="crypto-field">
+                <span class="field-label">Initialization Vector (96-bit Nonce):</span>
+                <pre id="crypto-iv" class="code-box text-cyan">Loading...</pre>
+              </div>
+
+              <div class="crypto-field">
+                <span class="field-label">AES-256-GCM Ciphertext (Hex):</span>
+                <pre id="crypto-ciphertext" class="code-box text-amber">Loading...</pre>
+              </div>
+
+              <div class="crypto-field">
+                <span class="field-label">Authentication Tag (128-bit MAC):</span>
+                <pre id="crypto-tag" class="code-box text-emerald">Loading...</pre>
+              </div>
+            </div>
+          </div>
+
+          <!-- HMAC Integrity Verification -->
+          <div class="card">
+            <div class="card-title">
+              <h4>🛡️ HMAC-SHA256 Integrity Verification & Tamper Simulation</h4>
+            </div>
+            <p class="card-desc">
+              Verify database record integrity without sharing decryption keys. If any byte in storage is corrupted or edited, HMAC validation immediately catches the violation.
+            </p>
+
+            <div class="hmac-audit-box">
+              <div class="crypto-field">
+                <span class="field-label">Recorded HMAC-SHA256 Signature:</span>
+                <pre id="crypto-hmac" class="code-box">Loading...</pre>
+              </div>
+
+              <div class="audit-action-bar">
+                <button class="btn btn-success" onclick="verifyRecordIntegrity(false)">
+                  ✅ Verify Authenticity & Tag
+                </button>
+                <button class="btn btn-danger" onclick="verifyRecordIntegrity(true)">
+                  💥 Simulate Data Tampering / Bit-Flip
+                </button>
+              </div>
+
+              <div id="crypto-verification-result" class="audit-result-banner neutral">
+                Click "Verify Authenticity" to execute cryptographic verification.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: CUSTOMS OFFICER ACCESS PORTAL -->
+      <section id="tab-customs" class="tab-pane">
+        <div class="card">
+          <div class="card-title">
+            <h4>🛂 Authorized Customs Officer Clearance Portal</h4>
+          </div>
+          <p class="card-desc">
+            Customs authorities inspect container manifests and temperature compliance. Access is protected by a temporary, cryptographically generated token with automatic time-to-live (TTL) expiry.
+          </p>
+
+          <div class="customs-token-bar">
+            <div class="token-controls">
+              <button class="btn btn-primary" onclick="generateCustomsToken()">
+                🔑 Generate Temporary Officer Token (60s)
+              </button>
+              <div id="token-status-display" class="token-status-tag">No Active Token</div>
+            </div>
+            <div class="token-timer-box" id="token-timer-box" style="display:none;">
+              Token Active: <strong id="token-string" class="font-mono"></strong>
+              | Expires in: <span id="token-countdown" class="countdown-badge">60s</span>
+            </div>
+          </div>
+
+          <div id="customs-manifest-container">
+            <div class="empty-state">
+              Generate a temporary customs access token to view the authorized manifest summary.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 7: ABOUT & COLLEGE REPORT -->
+      <section id="tab-about" class="tab-pane">
+        <div class="card project-doc">
+          <h3>Cold-Chain Logistics Tracker Simulation</h3>
+          <p class="lead">College Final Project: IoT Telemetry, Excursion Detection, and Cryptographic Security</p>
+
+          <hr class="divider">
+
+          <div class="doc-section">
+            <h4>1. Problem Statement</h4>
+            <p>
+              Over 25% of temperature-sensitive pharmaceuticals and biologics degrade globally before reaching patients due to cold-chain breaches. This simulation models end-to-end container monitoring, automated excursion detection, seal tampering identification, and multi-tier cryptographic integrity.
+            </p>
+          </div>
+
+          <div class="doc-section">
+            <h4>2. Cryptography Architecture</h4>
+            <ul>
+              <li><strong>AES-256-GCM (Galois/Counter Mode):</strong> Authenticated Encryption with Associated Data (AEAD). Provides confidentiality and integrity simultaneously. Modifying ciphertext invalidates the 128-bit authentication tag.</li>
+              <li><strong>HMAC-SHA256:</strong> Cryptographic message authentication code verifying that stored records have not been altered in transit or modified by unauthorized database actors.</li>
+              <li><strong>Expiring Customs Tokens:</strong> Ephemeral, time-limited tokens allowing border customs officers to verify regulatory compliance without revealing proprietary pharmaceutical formulations.</li>
+            </ul>
+          </div>
+
+          <div class="doc-section">
+            <h4>3. How to Run Locally on Windows</h4>
+            <ol>
+              <li>Double click <code>run_windows.bat</code>.</li>
+              <li>Or run in Command Prompt: <code>pip install -r requirements.txt</code> followed by <code>python app.py</code>.</li>
+              <li>Open your web browser at <code>http://127.0.0.1:5000</code>.</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Container Details Modal -->
+  <div id="shipment-modal" class="modal-overlay" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-container-id">Container Details</h3>
+        <button class="modal-close" onclick="closeModal()">×</button>
+      </div>
+      <div class="modal-body" id="modal-content">
+        <!-- Content dynamic -->
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

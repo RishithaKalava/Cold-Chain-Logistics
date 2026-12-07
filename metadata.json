@@ -1,0 +1,6 @@
+{
+  "name": "Cold-Chain Logistics Tracker Simulation",
+  "description": "Real-time cold-chain logistics monitoring simulation with temperature excursion detection, seal tampering alerts, AES-256-GCM encryption, HMAC integrity verification, and temporary customs access.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
